@@ -43,3 +43,9 @@ obj/
 
 .DS_Store
 Thumbs.db
+
+# ===========================
+# Application Storage
+# ===========================
+
+**/Storage/
