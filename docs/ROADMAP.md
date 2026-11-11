@@ -92,8 +92,11 @@
 
 - [x] CRUD
 - [x] Soft Delete
-- [x] Validation
+- [x] Required category name enforced by the domain
 - [x] PostgreSQL verification
+- [x] Angular Categories route and CRUD screen
+
+> **Validation status:** Category CRUD is implemented in the API and Angular, and the Angular application build succeeds. The API's FluentValidation validators are registered but are not invoked by the Categories controller/handlers; do not treat their rules as API request validation.
 
 ---
 
@@ -132,6 +135,8 @@
 - [x] File Type Validation
 - [x] PostgreSQL persistence
 - [x] Postman validation
+
+> **Validation status:** OCR was invoked from Angular and displayed its response. A read-only PostgreSQL query confirmed a non-NULL `ExtractedText` value for the test document (1004 characters). The Angular build succeeds. The frontend test suite has two existing failures unrelated to OCR: the app title assertion and a missing `ActivatedRoute` provider in the dashboard test.
 
 ---
 
@@ -202,11 +207,21 @@
 - [ ] Download documents
 - [ ] Delete documents
 
+### Categories
+
+- [x] Categories route
+- [x] Category listing
+- [x] Create categories
+- [x] Update categories
+- [x] Delete categories (API soft delete)
+
 ### OCR
 
-- [ ] OCR action
-- [ ] OCR result viewer
-- [ ] Extracted text display
+- [x] OCR action
+- [x] OCR result viewer
+- [x] Extracted text display
+
+> **Known limitations:** The OCR result is kept in the current Document Details screen state and is not returned by `GET /api/Documents/{id}`, so it cannot be reloaded after leaving or reopening the screen. The backend accepts the `.pdf` extension, but PDF processing remains unvalidated: the OCR service copies input to a temporary `.png` file and does not convert PDF pages to images.
 
 ### Artificial Intelligence
 

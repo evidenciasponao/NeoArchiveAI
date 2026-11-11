@@ -217,15 +217,21 @@ WHERE "Status" = 2;
 
 ## OCR Verification
 
-Verify extracted text.
+Verify OCR persistence for one document without returning the full stored text. Replace the GUID with the document ID to inspect.
 
 ```sql
 SELECT
+    "Id",
     "Title",
-    "Extension",
-    "ExtractedText"
-FROM "Documents";
+    "FileName",
+    "ExtractedText" IS NULL AS "ExtractedTextIsNull",
+    char_length("ExtractedText") AS "ExtractedTextLength",
+    left("ExtractedText", 300) AS "ExtractedTextSample"
+FROM "Documents"
+WHERE "Id" = '<document-guid>'::uuid;
 ```
+
+`ExtractedTextIsNull = false` confirms that a value is stored. The length and sample columns help inspect the result while limiting the amount of text returned. OCR persistence has been confirmed against the test document; its `ExtractedText` value was non-NULL and 1004 characters long.
 
 ---
 

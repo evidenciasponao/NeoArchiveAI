@@ -160,6 +160,31 @@ Example response
 | PUT | /api/Categories/{id} |
 | DELETE | /api/Categories/{id} |
 
+All Categories endpoints require a Bearer token. Category responses use this shape:
+
+```json
+{
+  "id": "GUID",
+  "name": "Contracts",
+  "description": "Legal documents"
+}
+```
+
+`GET /api/Categories` returns an array of these objects with `200 OK`. `GET /api/Categories/{id}` returns one object with `200 OK`, or `404 Not Found` when the category does not exist.
+
+Create a category with `POST /api/Categories`:
+
+```json
+{
+  "name": "Contracts",
+  "description": "Legal documents"
+}
+```
+
+The endpoint returns the created category with `200 OK`. `PUT /api/Categories/{id}` accepts the same request body and returns the updated category with `200 OK`, or `404 Not Found` when the category does not exist. `DELETE /api/Categories/{id}` returns `200 OK` with `{ "id": "GUID" }`; deletion is soft, so the category is marked deleted and omitted from normal category queries.
+
+The Category entity rejects a blank name. Although FluentValidation validators are registered, the Categories controller delegates directly to the handlers and does not invoke them; their other rules are not guaranteed to run for API requests. The Angular form checks the name and description lengths before submission.
+
 ---
 
 ## Users
@@ -181,6 +206,25 @@ Example response
 | POST | /api/Ocr/{documentId} |
 
 Extracts text from supported document formats using Tesseract OCR.
+
+This protected endpoint requires a Bearer token. It takes the document GUID in the route and has no request body:
+
+```http
+POST /api/Ocr/{documentId}
+```
+
+Successful response (`200 OK`):
+
+```json
+{
+  "documentId": "GUID",
+  "extractedText": "Text extracted from the document"
+}
+```
+
+The handler stores the extracted text in the document's PostgreSQL `ExtractedText` column before returning it. A missing document returns `404 Not Found`. The document lookup endpoint (`GET /api/Documents/{id}`) does not include `ExtractedText`, so the OCR result cannot currently be retrieved through that endpoint after the extraction response is gone.
+
+The handler accepts files whose extensions are `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`, and `.pdf`. PDF processing is pending validation: the current OCR service copies the input stream into a temporary file named with a `.png` extension and does not convert PDF pages to images. Extension acceptance therefore does not confirm successful OCR for PDFs.
 
 ---
 
@@ -253,8 +297,9 @@ Supported formats
 - JPG
 - JPEG
 - BMP
+- TIF
 - TIFF
-- PDF
+- PDF (extension accepted; processing pending validation)
 
 ---
 
