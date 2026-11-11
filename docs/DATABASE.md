@@ -84,6 +84,8 @@ Main fields
 - CreatedAt
 - UpdatedAt
 
+`ExtractedText` is persisted in the `Documents` table. AI analysis results are not part of the current schema: `AiAnalysisResult` is a response model only, has no dedicated table or column, and remains temporary in the caller's current view.
+
 ---
 
 ## Categories
@@ -376,6 +378,7 @@ SELECT current_user;
 - Files are stored in Local Storage.
 - SHA256 guarantees document integrity.
 - OCR results are stored in the `ExtractedText` column.
+- AI analysis results are not persisted; `AiAnalysisResult` has no database storage.
 - Every schema change must be versioned using EF Core migrations.
 
 ---

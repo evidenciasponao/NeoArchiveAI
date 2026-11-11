@@ -39,6 +39,7 @@ Current capabilities include:
 - Document Upload
 - Document Download
 - OCR Extraction
+- AI Document Analysis
 
 ---
 
@@ -228,6 +229,53 @@ The handler accepts files whose extensions are `.png`, `.jpg`, `.jpeg`, `.bmp`, 
 
 ---
 
+## AI Document Analysis
+
+| Method | Endpoint |
+|---------|----------|
+| POST | /api/ai/analyze/{documentId} |
+
+This protected endpoint requires a valid JWT Bearer token. It accepts the document GUID in the route and does not require a request body:
+
+```http
+POST /api/ai/analyze/{documentId}
+Authorization: Bearer <token>
+```
+
+The document must already have non-empty OCR text stored in its `ExtractedText` field. Run `POST /api/Ocr/{documentId}` first when OCR text has not been extracted. The AI handler reads that persisted text and sends it to the configured OpenAI service.
+
+A successful response (`200 OK`) contains the document identifier and the analysis result:
+
+```json
+{
+  "documentId": "GUID",
+  "analysis": {
+    "summary": "string",
+    "keywords": ["string"],
+    "suggestedCategory": "string",
+    "tags": ["string"],
+    "confidence": 0.92
+  }
+}
+```
+
+`confidence` is a JSON number. The example value reflects a manually verified OpenAI response; values depend on the analysis.
+
+Known error cases:
+
+| Status | Condition |
+|--------|-----------|
+| 400 | The document exists but has no extracted OCR text. The response includes validation details. |
+| 401 | The request has no valid JWT Bearer token. |
+| 404 | No active document exists for the supplied identifier. |
+| 500 | The OpenAI request fails, returns no usable content, or returns content that cannot be parsed as the expected JSON. |
+
+Application errors are formatted by the global exception middleware. OpenAI/network and invalid-response errors currently surface as `500 ServerError`; there is no AI-specific error response contract.
+
+The analysis result is returned to the caller but is not persisted in PostgreSQL. Angular displays it in the current Document Details view only; reloading or reopening the view loses the result, and there is no endpoint to retrieve a previous analysis.
+
+---
+
 # ✅ Validation
 
 Current validation includes:
@@ -340,7 +388,6 @@ PostgreSQL Verification
 
 # 🚀 Future Improvements
 
-- OpenAI Integration
 - Intelligent Search
 - Refresh Tokens
 - Role-Based Authorization

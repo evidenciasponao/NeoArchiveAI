@@ -154,14 +154,15 @@
 - [x] AI Controller
 - [x] AI Endpoint
 - [x] Postman endpoint validation
-- [ ] Successful OpenAI analysis response
-- [ ] Automatic Summary
-- [ ] Automatic Tags
-- [ ] Automatic Classification
+- [x] Successful OpenAI analysis response
+- [x] Automatic Summary
+- [x] Automatic Keywords
+- [x] Automatic Tags
+- [x] Automatic Classification
 - [ ] Structured Information Extraction
+- [ ] Persist AI analysis results and retrieve them after reload
 
-> **Current status:** The OpenAI integration and API endpoint are implemented and reachable.
-> Final end-to-end AI validation is pending because the OpenAI account currently has no available API quota.
+> **Validation status:** A successful end-to-end OpenAI analysis was manually verified. The response included Summary, Keywords, SuggestedCategory, Tags, and Confidence (0.92). Angular calls the protected analysis endpoint and displays those response fields in Document Details. Analysis results are held only in the current view and are not persisted.
 
 ---
 
@@ -225,13 +226,15 @@
 
 ### Artificial Intelligence
 
-- [ ] AI analysis action
-- [ ] AI analysis viewer
-- [ ] Summary display
-- [ ] Keywords display
-- [ ] Suggested category display
-- [ ] Tags display
-- [ ] Confidence display
+- [x] AI analysis action
+- [x] AI analysis viewer
+- [x] Summary display
+- [x] Keywords display
+- [x] Suggested category display
+- [x] Tags display
+- [x] Confidence display
+
+> **Known limitation:** AI analysis results exist only in the current Document Details screen state and disappear when the view is reloaded or reopened. The backend does not persist or expose a query for previous results.
 
 ### Search
 

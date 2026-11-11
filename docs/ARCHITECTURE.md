@@ -37,6 +37,7 @@ Current architecture includes:
 - Local Storage
 - SHA256
 - OCR (Tesseract)
+- AI analysis through OpenAI
 
 ---
 
@@ -138,6 +139,8 @@ Responsibilities
 - JWT Service
 - Password Hasher
 - OCR Service (Tesseract)
+- OpenAI Client and AI Service
+- AI prompt construction and response mapping
 
 Infrastructure defines **how** operations are performed.
 
@@ -318,12 +321,38 @@ ExtractedText
 
 ↓
 
-OpenAI (Next)
+OpenAI Analysis
+
+↓
+
+Analysis Response (temporary in Angular Document Details)
 
 ↓
 
 Intelligent Search (Next)
 ```
+
+## AI Analysis Request Flow
+
+```text
+Angular Document Details
+        │
+        │ POST /api/ai/analyze/{documentId} + JWT
+        ▼
+AiController → AnalyzeDocumentHandler
+        │
+        ├─ loads the document and its persisted ExtractedText
+        ▼
+IAiService → OpenAiClient → OpenAI
+        │
+        ▼
+{ documentId, analysis }
+        │
+        ▼
+Angular displays Summary, Keywords, SuggestedCategory, Tags, Confidence
+```
+
+The analysis response is held in the current Angular view. It is not written to PostgreSQL and cannot be retrieved after reloading the view.
 
 ---
 
