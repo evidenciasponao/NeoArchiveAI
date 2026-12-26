@@ -1,6 +1,5 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Text;
 using Microsoft.Extensions.Options;
 using NeoArchiveAI.Infrastructure.AI.Models.OpenAI;
 using NeoArchiveAI.Infrastructure.Configuration;
@@ -40,10 +39,10 @@ public sealed class OpenAiClient : IOpenAiClient
 
         if (!response.IsSuccessStatusCode)
         {
-            var error = await response.Content.ReadAsStringAsync(cancellationToken);
-
             throw new HttpRequestException(
-                $"OpenAI request failed ({(int)response.StatusCode} - {response.ReasonPhrase}){Environment.NewLine}{error}");
+                $"OpenAI request failed with HTTP status code {(int)response.StatusCode}.",
+                null,
+                response.StatusCode);
         }
 
         var result =

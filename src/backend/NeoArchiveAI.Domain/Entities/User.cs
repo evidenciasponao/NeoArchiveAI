@@ -13,6 +13,8 @@ public class User : BaseEntity
 
     public string PasswordHash { get; private set; } = string.Empty;
 
+    public UserRole Role { get; private set; }
+
     public bool IsEmailConfirmed { get; private set; }
 
     public DateTime? LastLoginAt { get; private set; }
@@ -28,6 +30,16 @@ public class User : BaseEntity
         string lastName,
         string email,
         string passwordHash)
+        : this(firstName, lastName, email, passwordHash, UserRole.User)
+    {
+    }
+
+    private User(
+        string firstName,
+        string lastName,
+        string email,
+        string passwordHash,
+        UserRole role)
     {
         Guard.AgainstNullOrWhiteSpace(firstName, nameof(firstName));
         Guard.AgainstNullOrWhiteSpace(lastName, nameof(lastName));
@@ -40,8 +52,16 @@ public class User : BaseEntity
         PasswordHash = passwordHash;
 
         Status = EntityStatus.Active;
+        Role = role;
         IsEmailConfirmed = false;
     }
+
+    public static User CreateAdministrator(
+        string firstName,
+        string lastName,
+        string email,
+        string passwordHash) =>
+        new(firstName, lastName, email, passwordHash, UserRole.Admin);
 
     public void UpdateProfile(
         string firstName,
@@ -81,6 +101,16 @@ public class User : BaseEntity
     public void RegisterLogin()
     {
         LastLoginAt = DateTime.UtcNow;
+
+        SetUpdated();
+    }
+
+    public void PromoteToAdmin()
+    {
+        if (Role == UserRole.Admin)
+            return;
+
+        Role = UserRole.Admin;
 
         SetUpdated();
     }

@@ -20,8 +20,10 @@ using NeoArchiveAI.Application.Documents.Queries.GetDocuments;
 using NeoArchiveAI.Application.OCR.Commands.ExtractText;
 
 using NeoArchiveAI.Application.Users.Commands.CreateUser;
+using NeoArchiveAI.Application.Users.Commands.BootstrapAdmin;
 using NeoArchiveAI.Application.Users.Commands.DeleteUser;
 using NeoArchiveAI.Application.Users.Commands.UpdateUser;
+using NeoArchiveAI.Application.Users.Commands.PromoteUserToAdmin;
 using NeoArchiveAI.Application.Users.Queries.GetUserById;
 using NeoArchiveAI.Application.Users.Queries.GetUsers;
 
@@ -30,12 +32,17 @@ namespace NeoArchiveAI.Application.DependencyInjection;
 public static class ApplicationServiceCollectionExtensions
 {
     public static IServiceCollection AddApplication(
-        this IServiceCollection services)
+        this IServiceCollection services,
+        long maxDocumentFileSizeBytes = DocumentUploadOptions.DefaultMaxFileSizeBytes)
     {
+        services.AddSingleton(new DocumentUploadOptions(maxDocumentFileSizeBytes));
         // ============================
         // Categories
         // ============================
 
+        services.AddScoped<CreateCategoryValidator>();
+        services.AddScoped<UpdateCategoryValidator>();
+        services.AddScoped<DeleteCategoryValidator>();
         services.AddScoped<CreateCategoryHandler>();
         services.AddScoped<UpdateCategoryHandler>();
         services.AddScoped<DeleteCategoryHandler>();
@@ -48,6 +55,9 @@ public static class ApplicationServiceCollectionExtensions
         // Documents
         // ============================
 
+        services.AddScoped<CreateDocumentValidator>();
+        services.AddScoped<UpdateDocumentValidator>();
+        services.AddScoped<DeleteDocumentValidator>();
         services.AddScoped<CreateDocumentHandler>();
         services.AddScoped<UpdateDocumentHandler>();
         services.AddScoped<DeleteDocumentHandler>();
@@ -63,6 +73,10 @@ public static class ApplicationServiceCollectionExtensions
 
         services.AddScoped<CreateUserValidator>();
         services.AddScoped<CreateUserHandler>();
+        services.AddScoped<BootstrapAdminHandler>();
+
+        services.AddScoped<PromoteUserToAdminValidator>();
+        services.AddScoped<PromoteUserToAdminHandler>();
 
         services.AddScoped<UpdateUserValidator>();
         services.AddScoped<UpdateUserHandler>();

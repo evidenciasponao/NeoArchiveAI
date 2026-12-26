@@ -59,6 +59,10 @@ Storage
 | Users | ✅ |
 | __EFMigrationsHistory | ✅ |
 
+The `Users` entity includes a role, and a role migration is present in the
+repository. Whether that migration has been applied to a particular running
+database depends on the environment.
+
 ---
 
 ## Documents
@@ -115,6 +119,7 @@ Main fields
 - Email
 - PasswordHash
 - IsEmailConfirmed
+- Role
 - Status
 - CreatedAt
 - UpdatedAt
@@ -379,6 +384,7 @@ SELECT current_user;
 - SHA256 guarantees document integrity.
 - OCR results are stored in the `ExtractedText` column.
 - AI analysis results are not persisted; `AiAnalysisResult` has no database storage.
+- AI analysis history and prior-result retrieval are not implemented.
 - Every schema change must be versioned using EF Core migrations.
 
 ---

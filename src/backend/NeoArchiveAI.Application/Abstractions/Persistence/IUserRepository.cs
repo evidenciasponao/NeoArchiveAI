@@ -10,6 +10,9 @@ public interface IUserRepository
 
     Task<IReadOnlyList<User>> GetAllAsync();
 
+    Task<int> CountActiveAdministratorsAsync(
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(User user);
 
     Task UpdateAsync(User user);

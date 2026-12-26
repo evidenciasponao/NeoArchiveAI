@@ -24,7 +24,7 @@ public sealed class ExceptionMiddleware
         }
         catch (ValidationException exception)
         {
-            _logger.LogWarning(exception, exception.Message);
+            _logger.LogWarning("Request validation failed.");
 
             context.Response.StatusCode = (int)HttpStatusCode.BadRequest;
 
@@ -37,7 +37,7 @@ public sealed class ExceptionMiddleware
         }
         catch (ConflictException exception)
         {
-            _logger.LogWarning(exception, exception.Message);
+            _logger.LogWarning("Request could not be completed because of a state conflict.");
 
             context.Response.StatusCode = (int)HttpStatusCode.Conflict;
 
@@ -49,7 +49,7 @@ public sealed class ExceptionMiddleware
         }
         catch (NotFoundException exception)
         {
-            _logger.LogWarning(exception, exception.Message);
+            _logger.LogWarning("Requested resource was not found.");
 
             context.Response.StatusCode = (int)HttpStatusCode.NotFound;
 
@@ -59,16 +59,33 @@ public sealed class ExceptionMiddleware
                 message = exception.Message
             });
         }
+        catch (UnauthorizedAccessException)
+        {
+            _logger.LogWarning("Authentication failed.");
+
+            context.Response.StatusCode = (int)HttpStatusCode.Unauthorized;
+
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "Unauthorized",
+                message = "Invalid email or password."
+            });
+        }
         catch (Exception exception)
         {
-            _logger.LogError(exception, exception.Message);
+            _logger.LogError(
+                "Unhandled exception. Method: {Method}; TraceId: {TraceId}; ExceptionType: {ExceptionType}; StackTrace: {StackTrace}",
+                context.Request.Method,
+                context.TraceIdentifier,
+                exception.GetType().FullName,
+                exception.StackTrace);
 
             context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
 
             await context.Response.WriteAsJsonAsync(new
             {
                 error = "ServerError",
-                message = exception.Message
+                message = "An unexpected error occurred."
             });
         }
     }

@@ -51,8 +51,12 @@ src/
     ├── NeoArchiveAI.Api
     ├── NeoArchiveAI.Application
     ├── NeoArchiveAI.Domain
-    └── NeoArchiveAI.Infrastructure
+    ├── NeoArchiveAI.Infrastructure
+    ├── NeoArchiveAI.Tests
+    └── NeoArchiveAI.AdminCli
 ```
+
+The Angular application is under `src/frontend/NeoArchiveAI.Web`.
 
 ---
 
@@ -309,7 +313,7 @@ PostgreSQL
 
 ↓
 
-Download
+Authenticated download
 
 ↓
 
@@ -353,6 +357,10 @@ Angular displays Summary, Keywords, SuggestedCategory, Tags, Confidence
 ```
 
 The analysis response is held in the current Angular view. It is not written to PostgreSQL and cannot be retrieved after reloading the view.
+
+## Authorization and validation
+
+The API protects document, OCR and AI endpoints with JWT authentication. Document reads and mutations pass the caller identity into repository queries; administrators can access all documents while regular users are limited to their own. User management requires the administrator policy. Category operations are authenticated and categories are shared. Command handlers invoke request validators, and the API middleware maps known application errors to HTTP responses.
 
 ---
 

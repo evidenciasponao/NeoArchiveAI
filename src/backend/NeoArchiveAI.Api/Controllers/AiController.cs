@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NeoArchiveAI.Api.Security;
+using NeoArchiveAI.Application.Documents;
 using NeoArchiveAI.Application.AI.Commands.AnalyzeDocument;
 
 namespace NeoArchiveAI.Api.Controllers;
@@ -22,8 +24,13 @@ public sealed class AiController : ControllerBase
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
+
         var response = await _handler.Handle(
-            new AnalyzeDocumentCommand(documentId),
+            new AnalyzeDocumentCommand(documentId, actor),
             cancellationToken);
 
         return Ok(response);

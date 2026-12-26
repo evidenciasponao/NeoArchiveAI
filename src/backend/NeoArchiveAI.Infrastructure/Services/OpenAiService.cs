@@ -61,11 +61,10 @@ public sealed class OpenAiService : IAiService
                 ?? throw new InvalidOperationException(
                     "Unable to deserialize AI response.");
         }
-        catch (JsonException ex)
+        catch (JsonException)
         {
             throw new InvalidOperationException(
-                $"Invalid JSON returned by OpenAI.{Environment.NewLine}{content}",
-                ex);
+                "OpenAI returned content that could not be parsed as an AI analysis response.");
         }
     }
 }

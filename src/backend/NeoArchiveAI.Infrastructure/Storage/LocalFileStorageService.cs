@@ -1,9 +1,19 @@
 using NeoArchiveAI.Application.Abstractions.Storage;
+using Microsoft.Extensions.Configuration;
 
 namespace NeoArchiveAI.Infrastructure.Storage;
 
 public class LocalFileStorageService : IFileStorageService
 {
+    private readonly string _storageRoot;
+
+    public LocalFileStorageService(IConfiguration configuration)
+    {
+        var configuredPath = configuration["Storage:UploadPath"];
+        _storageRoot = Path.GetFullPath(
+            string.IsNullOrWhiteSpace(configuredPath) ? "Storage" : configuredPath);
+    }
+
     public async Task<string> SaveAsync(
         Stream stream,
         string fileName,
@@ -16,10 +26,7 @@ public class LocalFileStorageService : IFileStorageService
             today.Month.ToString("00"),
             today.Day.ToString("00"));
 
-        var uploadsFolder = Path.Combine(
-            Directory.GetCurrentDirectory(),
-            "Storage",
-            relativeFolder);
+        var uploadsFolder = Path.Combine(_storageRoot, relativeFolder);
 
         Directory.CreateDirectory(uploadsFolder);
 
@@ -48,8 +55,7 @@ public class LocalFileStorageService : IFileStorageService
         CancellationToken cancellationToken = default)
     {
         var fullPath = Path.Combine(
-            Directory.GetCurrentDirectory(),
-            "Storage",
+            _storageRoot,
             storagePath.Replace("/", Path.DirectorySeparatorChar.ToString()));
 
         if (!File.Exists(fullPath))

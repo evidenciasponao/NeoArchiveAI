@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NeoArchiveAI.Api.Requests.Documents;
+using NeoArchiveAI.Api.Security;
 using NeoArchiveAI.Application.Documents.Commands.CreateDocument;
 using NeoArchiveAI.Application.Documents.Commands.DeleteDocument;
 using NeoArchiveAI.Application.Documents.Commands.UpdateDocument;
@@ -21,6 +22,7 @@ public class DocumentsController : ControllerBase
     private readonly GetDocumentByIdHandler _getByIdHandler;
     private readonly GetDocumentsHandler _getDocumentsHandler;
     private readonly DownloadDocumentHandler _downloadHandler;
+    private readonly ILogger<DocumentsController> _logger;
 
     public DocumentsController(
         CreateDocumentHandler createHandler,
@@ -28,7 +30,8 @@ public class DocumentsController : ControllerBase
         DeleteDocumentHandler deleteHandler,
         GetDocumentByIdHandler getByIdHandler,
         GetDocumentsHandler getDocumentsHandler,
-        DownloadDocumentHandler downloadHandler)
+        DownloadDocumentHandler downloadHandler,
+        ILogger<DocumentsController> logger)
     {
         _createHandler = createHandler;
         _updateHandler = updateHandler;
@@ -36,13 +39,19 @@ public class DocumentsController : ControllerBase
         _getByIdHandler = getByIdHandler;
         _getDocumentsHandler = getDocumentsHandler;
         _downloadHandler = downloadHandler;
+        _logger = logger;
     }
 
     [HttpGet]
     public async Task<IActionResult> Get(
         CancellationToken cancellationToken)
     {
-        var query = new GetDocumentsQuery();
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
+
+        var query = new GetDocumentsQuery(actor);
 
         var response = await _getDocumentsHandler.Handle(
             query,
@@ -56,7 +65,12 @@ public class DocumentsController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var query = new GetDocumentByIdQuery(id);
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
+
+        var query = new GetDocumentByIdQuery(id, actor);
 
         var response = await _getByIdHandler.Handle(
             query,
@@ -75,7 +89,12 @@ public class DocumentsController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var query = new DownloadDocumentQuery(id);
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
+
+        var query = new DownloadDocumentQuery(id, actor);
 
         var response = await _downloadHandler.Handle(
             query,
@@ -97,26 +116,20 @@ public class DocumentsController : ControllerBase
         [FromForm] CreateDocumentRequest request,
         CancellationToken cancellationToken)
     {
-        Console.WriteLine("========================================");
-        Console.WriteLine("CREATE DOCUMENT");
-        Console.WriteLine("========================================");
-
-        Console.WriteLine($"HasFormContentType: {Request.HasFormContentType}");
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
 
         if (request.File == null)
         {
-            Console.WriteLine("ERROR: request.File es NULL");
+            _logger.LogWarning(
+                "Document upload rejected. Result: {Result}",
+                "MissingFile");
             return BadRequest("El archivo no llegó.");
         }
 
-        Console.WriteLine($"FileName: {request.File.FileName}");
-        Console.WriteLine($"ContentType: {request.File.ContentType}");
-        Console.WriteLine($"Length: {request.File.Length}");
-
-        Console.WriteLine($"Title: {request.Title}");
-        Console.WriteLine($"Description: {request.Description}");
-        Console.WriteLine($"CategoryId: {request.CategoryId}");
-        Console.WriteLine($"UploadedBy: {request.UploadedBy}");
+        var fileSizeBytes = request.File.Length;
 
         using var stream = request.File.OpenReadStream();
 
@@ -127,11 +140,16 @@ public class DocumentsController : ControllerBase
             request.Title,
             request.Description,
             request.CategoryId,
-            request.UploadedBy);
+            actor);
 
         var response = await _createHandler.Handle(
             command,
             cancellationToken);
+
+        _logger.LogInformation(
+            "Document upload completed. Result: {Result}; FileSizeBytes: {FileSizeBytes}",
+            "Succeeded",
+            fileSizeBytes);
 
         return Ok(response);
     }
@@ -142,11 +160,17 @@ public class DocumentsController : ControllerBase
         [FromBody] UpdateDocumentRequest request,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
+
         var command = new UpdateDocumentCommand(
             id,
             request.Title,
             request.Description,
-            request.CategoryId);
+            request.CategoryId,
+            actor);
 
         var updated = await _updateHandler.Handle(
             command,
@@ -165,7 +189,12 @@ public class DocumentsController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var command = new DeleteDocumentCommand(id);
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
+
+        var command = new DeleteDocumentCommand(id, actor);
 
         var deleted = await _deleteHandler.Handle(
             command,

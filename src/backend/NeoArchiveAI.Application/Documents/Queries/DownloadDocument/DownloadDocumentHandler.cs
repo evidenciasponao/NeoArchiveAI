@@ -20,7 +20,10 @@ public class DownloadDocumentHandler
         DownloadDocumentQuery query,
         CancellationToken cancellationToken = default)
     {
-        var document = await _documentRepository.GetByIdAsync(query.Id);
+        var document = await _documentRepository.GetByIdAsync(
+            query.Id,
+            query.Actor.UserId,
+            query.Actor.IsAdmin);
 
         if (document is null)
         {

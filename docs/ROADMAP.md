@@ -28,11 +28,11 @@
 | Categories              | ✅ Completed     |
 | Users                   | ✅ Completed     |
 | Authentication          | ✅ Completed     |
-| OCR                     | ✅ Completed     |
-| API Testing             | ✅ Completed     |
-| Artificial Intelligence | 🚧 In Progress   |
+| OCR                     | ✅ Implemented; previously validated |
+| AI Analysis             | ✅ Implemented; manually validated; history persistence pending |
+| Hardening (Feature 12)  | ✅ Implemented; test execution not confirmed in this update |
 | Intelligent Search      | ⏳ Planned       |
-| Angular Frontend        | 🚧 In Progress   |
+| Angular Frontend        | 🚧 In Progress; core flows implemented |
 
 ---
 
@@ -56,6 +56,19 @@
 - [x] Global Exception Middleware
 - [x] FluentValidation
 - [x] Postman API Testing
+
+## FEATURE 12 — Hardening
+
+**Implementation status:** Complete in the current working tree. Focused test cases exist for these areas; this documentation update did not execute them, so their current pass status is not asserted.
+
+- [x] **12.1 Global exception handling:** middleware maps validation, not-found, conflict, unauthorized and unexpected failures to controlled HTTP responses.
+- [x] **12.2 Validations:** command handlers invoke validators for login, users, categories, documents, OCR and AI requests. Upload checks cover size, allowed extension, MIME compatibility and file signatures.
+- [x] **12.3 File security:** upload validates content signatures before storage and hashing; download is served through the API.
+- [x] **12.4 Authorization and document isolation:** authenticated document operations scope records by user; administrators can access all documents. User management is admin-only; categories are shared among authenticated users.
+- [x] **12.5 Configuration and secrets:** startup validates JWT, database and enabled AI settings. Development uses User Secrets; production secrets are supplied by environment/deployment configuration.
+- [x] **12.6 Safe logging:** exception responses omit unexpected internal details; middleware logging omits exception messages and exception objects.
+
+**Test evidence:** `NeoArchiveAI.Tests` contains tests for middleware responses and safe logging, connected handler validation, startup configuration validation, document authorization, API authorization policy, and PostgreSQL-backed HTTP authorization. These are test definitions; execution/pass status is not confirmed here. Previously reported checks retained from project notes: successful manual OpenAI analysis response (including summary, keywords, suggested category, tags and confidence 0.92); OCR called from Angular with a read-only PostgreSQL confirmation of 1004 persisted characters; Angular build reported successful. The prior report also noted two frontend test failures unrelated to OCR: app title assertion and missing `ActivatedRoute` provider in dashboard test. No checks were rerun for this update.
 
 ---
 
@@ -96,7 +109,7 @@
 - [x] PostgreSQL verification
 - [x] Angular Categories route and CRUD screen
 
-> **Validation status:** Category CRUD is implemented in the API and Angular, and the Angular application build succeeds. The API's FluentValidation validators are registered but are not invoked by the Categories controller/handlers; do not treat their rules as API request validation.
+> **Status:** Authenticated API CRUD and the Angular category screen are implemented. Category command handlers invoke their validators. The Angular build was previously reported successful; this update did not rerun it.
 
 ---
 
@@ -136,9 +149,32 @@
 - [x] PostgreSQL persistence
 - [x] Postman validation
 
-> **Validation status:** OCR was invoked from Angular and displayed its response. A read-only PostgreSQL query confirmed a non-NULL `ExtractedText` value for the test document (1004 characters). The Angular build succeeds. The frontend test suite has two existing failures unrelated to OCR: the app title assertion and a missing `ActivatedRoute` provider in the dashboard test.
+> **Previously reported validation:** OCR was invoked from Angular and displayed its response. A read-only PostgreSQL query confirmed a non-NULL `ExtractedText` value for the test document (1004 characters), and the Angular build was reported successful. The frontend test suite had two reported failures unrelated to OCR: app title assertion and missing `ActivatedRoute` provider in the dashboard test. These checks were not rerun for this update.
 
 ---
+
+# ✅ Implemented Modules
+
+### Documents
+
+- [x] Authenticated upload, metadata persistence, SHA256 and local file storage
+- [x] List, detail, update, soft delete and download endpoints
+- [x] Owner-scoped document access; administrators can access all documents
+- [x] Upload validation for size, allowed format, MIME type and file signature
+
+### Users
+
+- [x] User CRUD and password hashing
+- [x] Admin-only user management API
+- [x] User roles and administrator promotion flow
+- [x] Command validation and protection against deleting the last active administrator
+
+### OCR
+
+- [x] Tesseract extraction and persistence in `Documents.ExtractedText`
+- [x] Authenticated, owner-scoped OCR endpoint and supported-file validation
+
+> **Reported validation:** OCR was invoked from Angular and displayed its response. A read-only PostgreSQL query confirmed a non-NULL `ExtractedText` value for the test document (1004 characters). The Angular build was reported successful. The frontend suite had two reported failures unrelated to OCR: app title assertion and missing `ActivatedRoute` provider in the dashboard test. These checks were not rerun for this update. PDF page conversion remains unvalidated; the OCR service does not convert PDF pages to images.
 
 # 🚧 In Progress
 
@@ -162,7 +198,9 @@
 - [ ] Structured Information Extraction
 - [ ] Persist AI analysis results and retrieve them after reload
 
-> **Validation status:** A successful end-to-end OpenAI analysis was manually verified. The response included Summary, Keywords, SuggestedCategory, Tags, and Confidence (0.92). Angular calls the protected analysis endpoint and displays those response fields in Document Details. Analysis results are held only in the current view and are not persisted.
+> **Previously reported validation:** A successful end-to-end OpenAI analysis was manually verified. The response included Summary, Keywords, SuggestedCategory, Tags, and Confidence (0.92). Angular calls the protected analysis endpoint and displays those response fields in Document Details. Analysis results are held only in the current view and are not persisted. This check was not rerun for this update.
+
+> The endpoint is authenticated and checks document ownership (administrators can access any document). Structured extraction, persistence, and retrieval of prior analysis remain pending.
 
 ---
 
@@ -182,31 +220,20 @@
 - [x] Angular project created
 - [x] Angular dependencies installed
 - [x] Development server validated
-- [ ] Application shell
-- [ ] Global layout
-- [ ] Routing
-- [ ] Core module structure
-- [ ] Shared module structure
-- [ ] Environment configuration
-- [ ] API base URL configuration
+- [x] Application shell and global layout
+- [x] Routing and core service structure
+- [x] Environment configuration and API base URL
 
 ### Authentication
 
-- [ ] Login screen
-- [ ] Authentication service
-- [ ] JWT storage
-- [ ] HTTP interceptor
-- [ ] Authentication guard
-- [ ] Logout
+- [x] Login screen and authentication service
+- [x] JWT storage and HTTP interceptor
+- [x] Authentication guard and logout
 
 ### Documents
 
-- [ ] Documents dashboard
-- [ ] Document listing
-- [ ] Document details
-- [ ] Upload documents
-- [ ] Download documents
-- [ ] Delete documents
+- [x] Dashboard, document listing and details
+- [x] Upload, download and delete documents
 
 ### Categories
 
@@ -222,7 +249,7 @@
 - [x] OCR result viewer
 - [x] Extracted text display
 
-> **Known limitations:** The OCR result is kept in the current Document Details screen state and is not returned by `GET /api/Documents/{id}`, so it cannot be reloaded after leaving or reopening the screen. The backend accepts the `.pdf` extension, but PDF processing remains unvalidated: the OCR service copies input to a temporary `.png` file and does not convert PDF pages to images.
+> **Known limitations:** OCR output is persisted in the database, but `GET /api/Documents/{id}` does not return `ExtractedText`; the frontend holds the immediate OCR result only in current screen state. PDF processing remains unvalidated: the OCR service does not convert PDF pages to images.
 
 ### Artificial Intelligence
 
@@ -248,7 +275,6 @@
 # 🚀 Future Improvements
 
 - JWT Refresh Tokens
-- Role-Based Authorization
 - Azure Blob Storage
 - Amazon S3 Storage
 - Background Services
@@ -263,6 +289,8 @@
 - OpenTelemetry
 - Unit Tests
 - Integration Tests
+
+The repository includes hardening unit/integration test cases, but the overall testing objectives remain pending; this update does not establish that the full suites pass.
 
 ---
 
@@ -293,4 +321,4 @@ The roadmap is updated after every completed feature and should always reflect t
 
 Backend API functionality is validated using Postman before being integrated into the Angular frontend.
 
-The Angular frontend is currently under active development and will consume the existing ASP.NET Core API incrementally.
+The Angular frontend has implemented authentication, document and category flows, OCR display, and AI analysis display. Intelligent search and persistence/reload of OCR and AI results remain incomplete.

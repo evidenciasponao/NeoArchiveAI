@@ -4,6 +4,16 @@
 
 NeoArchiveAI is a backend application designed for intelligent document management systems. The project follows **Clean Architecture**, **SOLID principles**, and a **Use Case-driven** approach to build scalable, maintainable and reusable enterprise applications.
 
+## Repository layout
+
+The backend and Angular frontend are maintained as independent Git repositories. This repository contains the backend; the frontend has its own history and is obtained from its own remote repository:
+
+```text
+git@github.com:evidenciasponao/NeoArchiveAI.Web.git
+```
+
+The frontend directory may exist beside the backend in a local workspace, but it is not part of this repository's Git history. Git Submodules may be considered as a future improvement; they are not configured currently.
+
 ---
 
 # 🚀 Current Status
@@ -24,9 +34,9 @@ NeoArchiveAI is a backend application designed for intelligent document manageme
 
 ### Documents
 
-- Upload Document
-- Download Document
-- Documents CRUD
+- Upload, list, inspect, update, soft delete and download
+- Per-user document isolation with administrator access
+- Upload size, format, MIME and file-signature validation
 
 ### Categories
 
@@ -34,7 +44,7 @@ NeoArchiveAI is a backend application designed for intelligent document manageme
 
 ### Users
 
-- CRUD
+- Admin-only CRUD, password hashing and role management
 
 ### Authentication
 
@@ -47,13 +57,25 @@ NeoArchiveAI is a backend application designed for intelligent document manageme
 - Text Extraction
 - ExtractedText Persistence
 
+### AI Analysis
+
+- OpenAI document analysis
+- Summary, keywords, suggested category, tags and confidence
+- Results are returned and displayed, but are not persisted as analysis history
+
+### Hardening
+
+- Global exception handling and connected request validation
+- Startup validation for required configuration and secrets
+- Safe exception logging
+
 ---
 
-## 🚧 Next Modules
+## 🚧 Pending
 
-- OpenAI Integration
-- Intelligent Search
-- Angular Frontend
+- Persist and retrieve AI analysis history; structured information extraction
+- Intelligent Search (title, description, OCR text and AI metadata)
+- Remaining production and deployment work in `docs/ROADMAP.md`
 
 ---
 
@@ -153,8 +175,9 @@ docs/
 | Authentication | ✅ |
 | Local Storage | ✅ |
 | OCR | ✅ |
-| OpenAI | 🚧 |
-| Intelligent Search | 🚧 |
+| AI Analysis | ✅ (history persistence pending) |
+| Hardening | ✅ |
+| Intelligent Search | ⏳ |
 | Angular Frontend | 🚧 |
 
 ---
@@ -252,11 +275,11 @@ Current milestone:
 - ✅ Authentication
 - ✅ OCR
 
-Next milestone:
+Next incomplete roadmap objective:
 
-- 🚧 OpenAI Integration
-- 🚧 Intelligent Search
-- 🚧 Angular Frontend
+- 🚧 Complete CU-008: structured information extraction and persistence/retrieval of AI analysis results
+- ⏳ CU-009: Intelligent Search
+- 🚧 Complete remaining CU-010 frontend work
 
 For more details, see **docs/ROADMAP.md**.
 

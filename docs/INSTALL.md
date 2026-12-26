@@ -78,31 +78,9 @@ docker compose version
 
 # 🖥️ Infrastructure Overview
 
-The development infrastructure consists of three main components.
+The Docker Compose installation runs PostgreSQL 17, the ASP.NET Core 10 API, and Angular served by Nginx. PostgreSQL and API ports are internal to the Compose network; only the frontend is published to the host (default `localhost:8080`). The API reaches PostgreSQL at `postgres:5432`, while Nginx proxies `/api/` to `api:8080`.
 
-| Component | Technology | Port |
-|---|---|---|
-| Backend API | ASP.NET Core 10 | 5263 |
-| Frontend | Angular 22 | 4200 |
-| Database | PostgreSQL 17 | 5432 |
-
-**Server network address:**
-
-```text
-192.168.1.34
-```
-
-**Application endpoints:**
-
-```text
-Frontend:
-http://192.168.1.34:4200
-
-Backend:
-http://192.168.1.34:5263
-```
-
-All devices accessing the application through these addresses must be connected to the same local network, with the required ports accessible.
+For local source development, the API and Angular development server can still be run separately using the sections below.
 
 ---
 
@@ -152,22 +130,34 @@ npm install
 
 ## Backend configuration
 
-Configuration file:
+Development secrets are stored with .NET User Secrets, not in the versioned
+`appsettings.Development.json`. From the API project directory, set the three
+required values with the .NET Secret Manager:
 
 ```text
-src/backend/NeoArchiveAI.Api/appsettings.Development.json
+dotnet user-secrets set "Jwt:SecretKey" "<local-value-at-least-32-UTF8-bytes>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "<local-PostgreSQL-connection-string>"
+dotnet user-secrets set "Ai:ApiKey" "<local-OpenAI-key>"
 ```
 
-Verify the following settings:
+Replace each angle-bracketed placeholder with the value for your local
+environment; do not commit those values. `Jwt:SecretKey` must contain at least
+32 UTF-8 bytes. AI is currently enabled, so `Ai:ApiKey` is required at startup.
+The API project already has a `UserSecretsId`, and ASP.NET Core loads its User
+Secrets automatically in Development.
 
-- PostgreSQL connection string.
-- Database name and credentials.
-- JWT signing key.
-- JWT expiration settings.
-- Storage configuration.
-- OpenAI configuration when AI functionality is enabled.
+For Production, provide these variables through the deployment platform's
+secret configuration (the double underscore maps to a configuration section):
 
-**Important:** JWT signing keys must contain a valid, sufficiently long secret. Never commit production secrets to Git.
+| Environment variable | Required value |
+| --- | --- |
+| `Jwt__SecretKey` | JWT signing key of at least 32 UTF-8 bytes |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL connection string |
+| `Ai__ApiKey` | OpenAI API key |
+
+The API rejects startup when any required setting is empty or invalid. ASP.NET
+Core's normal configuration precedence remains in effect: environment variables
+override JSON configuration, and Development User Secrets override JSON files.
 
 ## Backend network configuration
 
@@ -200,64 +190,91 @@ src/frontend/NeoArchiveAI.Web/src/app/core/services/
 Verify that the API URLs point to the server address:
 
 ```text
-http://192.168.1.34:5263
+http://<server-host>:5263
 ```
 
 Check both authentication and document services.
 
 ---
 
-# 🐳 Start Docker
+# 🐳 Docker Compose Installation
 
-Start PostgreSQL.
+## Requirements
 
-From the project root:
+Install Docker Engine or Docker Desktop with Docker Compose v2. The API also needs outbound Internet access for OpenAI functionality.
 
-```bash
-docker compose up -d
-```
+## Configure external values
 
-Verify the container.
+From the repository root, create a private local environment file:
 
 ```bash
-docker ps
+cp .env.example .env.local
 ```
 
-Expected container:
+Replace the placeholders in `.env.local` with a PostgreSQL user, database and long alphanumeric password, a unique JWT signing secret of at least 32 UTF-8 bytes, and an OpenAI API key. `.env.local` is excluded from Git and Docker build contexts. Never add real secrets to Dockerfiles or commit them. The optional `FRONTEND_PORT` defaults to `8080` and the frontend binds to localhost.
 
-```text
-neoarchive-postgres
-```
+The API requires the PostgreSQL connection string, `JWT_SECRET`, and `OPENAI_API_KEY`. Compose builds the PostgreSQL connection string with host `postgres`; the API image listens on internal port `8080`. Tesseract uses the image defaults for Spanish and English.
 
-The database uses PostgreSQL 17.
-
-To inspect its logs:
+Check Compose configuration without printing interpolated values:
 
 ```bash
-docker logs neoarchive-postgres
+docker compose --env-file .env.local config --quiet
 ```
 
----
-
-# 🗄️ Apply Migrations
-
-Navigate to the Infrastructure project.
+## Build and start
 
 ```bash
-cd /home/master/projects/NeoArchiveAI/src/backend/NeoArchiveAI.Infrastructure
+docker compose --env-file .env.local up -d --build
+docker compose --env-file .env.local ps
+docker compose --env-file .env.local logs postgres api frontend
 ```
 
-Apply Entity Framework Core migrations.
+Compose waits for PostgreSQL's healthcheck before starting the API. PostgreSQL data uses the persistent volume `neoarchiveai-v1-postgres-data`; uploaded documents use the separate `neoarchiveai-v1-documents-data` volume mounted at `/app/Storage`.
+
+## First installation: migrate and bootstrap
+
+A new database has no application tables. The API does not migrate automatically. Run the explicit one-shot AdminCli operation:
 
 ```bash
-dotnet ef database update \
-    --startup-project ../NeoArchiveAI.Api
+docker compose --env-file .env.local --profile ops run --rm admin migrate
 ```
 
-If the EF CLI is not installed:
+Then create the initial administrator interactively:
 
 ```bash
-dotnet tool install --global dotnet-ef
+docker compose --env-file .env.local --profile ops run --rm -it admin bootstrap-admin
+```
+
+The CLI prompts for the profile, email, password and confirmation. Password characters are not echoed. Bootstrap is rejected if an active administrator already exists. No users, categories or documents are seeded. The `ops` profile keeps AdminCli out of normal startup, and `--rm` removes its one-shot container after it exits.
+
+Open the application at `http://localhost:<FRONTEND_PORT>` (default `http://localhost:8080`) and sign in.
+
+## Normal restart and persistence
+
+Stop containers without deleting data:
+
+```bash
+docker compose --env-file .env.local stop
+```
+
+Start stopped containers:
+
+```bash
+docker compose --env-file .env.local start
+```
+
+Rebuild/recreate services while retaining PostgreSQL and document volumes:
+
+```bash
+docker compose --env-file .env.local up -d --build
+```
+
+A normal restart does not re-run migrations or bootstrap. When deploying a version that introduces a schema migration, take backups and then run `docker compose --env-file .env.local --profile ops run --rm admin migrate` explicitly. `docker compose --env-file .env.local down` preserves named volumes. Do not use `docker compose --env-file .env.local down -v` for data you want to keep.
+
+To check PostgreSQL readiness:
+
+```bash
+docker compose --env-file .env.local exec postgres pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 ```
 
 ---
@@ -287,11 +304,7 @@ Application started.
 Hosting environment: Development
 ```
 
-The API will be accessible through:
-
-```text
-http://192.168.1.34:5263
-```
+The API is available internally to Compose services at `http://api:8080`; it is not published to the host in the Compose installation.
 
 Keep this terminal running.
 
@@ -320,7 +333,7 @@ Local:
 http://localhost:4200/
 
 Network:
-http://192.168.1.34:4200/
+http://<server-host>:4200/
 ```
 
 Keep this terminal running.
@@ -329,16 +342,12 @@ Keep this terminal running.
 
 # 🌐 Access NeoArchiveAI
 
-Open a browser on the development computer.
-
-```text
-http://localhost:4200
-```
+For the Docker Compose installation, open `http://localhost:8080` (or the configured `FRONTEND_PORT`). For the source development server, open `http://localhost:4200`.
 
 Or access the application using the server IP:
 
 ```text
-http://192.168.1.34:4200
+http://<server-host>:4200
 ```
 
 The application should display the login page.
@@ -365,7 +374,7 @@ NeoArchiveAI runs on Ubuntu Server and is developed remotely using Visual Studio
 Connection:
 
 ```text
-master@192.168.1.34
+master@<server-host>
 ```
 
 Project directory:
@@ -399,7 +408,7 @@ NeoArchiveAI supports testing from Android devices connected to the same Wi-Fi n
 Open a browser on Android.
 
 ```text
-http://192.168.1.34:4200
+http://<server-host>:4200
 ```
 
 Log in using the development account.
@@ -435,11 +444,7 @@ The following operations have been tested:
 
 Uploaded files are physically stored on the Ubuntu Server.
 
-Storage root:
-
-```text
-src/backend/NeoArchiveAI.Api/Storage/
-```
+In Docker Compose, document files are stored under `/app/Storage` in the API container and persisted in `neoarchiveai-v1-documents-data`. For source development, the default path is `src/backend/NeoArchiveAI.Api/Storage/`.
 
 The directory structure follows a date-based organization.
 
@@ -477,19 +482,13 @@ ls -lh src/backend/NeoArchiveAI.Api/Storage/2026/11/05/
 
 # 🐘 Verify PostgreSQL
 
-Connect to PostgreSQL inside Docker.
+Connect to the new PostgreSQL database inside Docker.
 
 ```bash
-docker exec -it neoarchive-postgres psql -U postgres
+docker compose --env-file .env.local exec postgres psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"
 ```
 
-Connect to the database.
-
-```sql
-\c neoarchiveai
-```
-
-List database tables.
+On a genuinely new PostgreSQL volume, the application database has no application tables until the explicit AdminCli migration step. Migrations do not seed users, categories, documents, or files. Existing persistent volumes retain their own data.
 
 ```sql
 \dt
@@ -555,19 +554,19 @@ This validates that the stored file corresponds to the recorded integrity hash.
 ## Docker container is not running
 
 ```bash
-docker compose up -d
+docker compose --env-file .env.local up -d --build
 ```
 
 ## Verify container status
 
 ```bash
-docker ps
+docker compose --env-file .env.local ps
 ```
 
 ## View PostgreSQL logs
 
 ```bash
-docker logs neoarchive-postgres
+docker compose --env-file .env.local logs postgres
 ```
 
 ## Port 5263 is already in use
@@ -669,34 +668,36 @@ Verify Document in Windows / Android
 | Ubuntu Server infrastructure | Completed |
 | VS Code Remote SSH | Completed |
 | PostgreSQL 17 with Docker | Completed |
-| ASP.NET Core 10 API | Tested |
-| Angular 22 frontend | Tested |
-| JWT authentication | Tested |
-| Document upload | Tested |
-| PostgreSQL persistence | Tested |
-| Document listing | Tested |
-| Document details | Tested |
-| Android upload | Tested |
-| Physical file storage | Verified |
-| SHA256 integrity | Verified |
-| Original file download | Pending |
-| Original file visualization | Pending |
+| ASP.NET Core 10 API | Implemented; prior manual/API checks reported |
+| Angular 22 frontend | Core flows implemented; prior build reported successful |
+| JWT authentication and role authorization | Implemented; prior checks reported |
+| Document upload, list, detail, update, delete and download | Implemented |
+| PostgreSQL metadata and OCR text persistence | Implemented; prior read-only OCR query reported |
+| Physical file storage and SHA256 | Implemented; prior integrity check reported |
+| AI analysis response | Implemented; prior manual end-to-end response reported |
+| AI analysis history | Pending; results are not persisted |
+| Intelligent Search | Pending |
+| Original file inline visualization | Not established by this audit |
+
+The status labels above describe implementation and checks previously recorded
+in project documentation. This documentation update did not rerun builds,
+tests, API calls or database checks. Feature 12 test cases are present in
+`src/backend/NeoArchiveAI.Tests`; their current execution/pass status is not
+confirmed here.
 
 ---
 
 # 📌 Next Development Milestone
 
-Implement the document retrieval functionality.
+Complete the remaining CU-008 AI analysis work, following the existing roadmap.
 
 Planned capabilities:
 
-- Download original document.
-- View supported documents in the browser.
-- Retrieve files securely using document IDs.
-- Validate file existence before retrieval.
-- Preserve authorization requirements.
+- Structured information extraction.
+- Persist AI analysis results and retrieve them after reload.
 
-These capabilities will complete the document lifecycle.
+After CU-008, CU-009 Intelligent Search remains planned. CU-010 frontend work
+also remains in progress, especially the search interface and search flows.
 
 ---
 

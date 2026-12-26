@@ -39,6 +39,16 @@ public class UserRepository : IUserRepository
             .ToListAsync();
     }
 
+    public Task<int> CountActiveAdministratorsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Users
+            .CountAsync(
+                x => x.Role == UserRole.Admin &&
+                     x.Status != EntityStatus.Deleted,
+                cancellationToken);
+    }
+
     public async Task AddAsync(User user)
     {
         await _context.Users.AddAsync(user);

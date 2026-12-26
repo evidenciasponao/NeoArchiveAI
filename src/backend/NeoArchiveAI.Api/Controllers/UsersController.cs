@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NeoArchiveAI.Api.Requests.Users;
+using NeoArchiveAI.Api.Security;
 using NeoArchiveAI.Application.Users.Commands.CreateUser;
 using NeoArchiveAI.Application.Users.Commands.DeleteUser;
 using NeoArchiveAI.Application.Users.Commands.UpdateUser;
@@ -9,7 +10,7 @@ using NeoArchiveAI.Application.Users.Queries.GetUsers;
 
 namespace NeoArchiveAI.Api.Controllers;
 
-[Authorize]
+[Authorize(Policy = "AdminOnly")]
 [ApiController]
 [Route("api/users")]
 public sealed class UsersController : ControllerBase
@@ -79,7 +80,12 @@ public sealed class UsersController : ControllerBase
         Guid id,
         CancellationToken cancellationToken)
     {
-        var command = new DeleteUserCommand(id);
+        if (!User.TryGetUserId(out var actorId))
+        {
+            return Unauthorized();
+        }
+
+        var command = new DeleteUserCommand(id, actorId);
 
         await _deleteUserHandler.Handle(
             command,

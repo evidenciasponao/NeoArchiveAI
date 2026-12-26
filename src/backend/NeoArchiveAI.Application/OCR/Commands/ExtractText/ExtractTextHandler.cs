@@ -29,7 +29,9 @@ public sealed class ExtractTextHandler
         CancellationToken cancellationToken)
     {
         var document = await _documentRepository.GetByIdAsync(
-            command.DocumentId);
+            command.DocumentId,
+            command.Actor.UserId,
+            command.Actor.IsAdmin);
 
         if (document is null)
         {

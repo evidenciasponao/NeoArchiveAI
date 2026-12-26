@@ -92,12 +92,13 @@ Current implementation
 
 - JWT Authorization
 - `[Authorize]` protected endpoints
+- Administrator role policy for user management
+- Owner-scoped document access; administrators can access all documents
+- Shared authenticated category access
 
-Future improvements
+Further authorization work
 
-- Role-Based Authorization (RBAC)
-- Claims-Based Authorization
-- Resource Authorization
+- Additional claims/resource policies as required by future features
 
 ---
 
@@ -125,7 +126,8 @@ Current implementation
 - Local Storage
 - SHA256 File Hash
 - File metadata stored in PostgreSQL
-- OCR restricted to supported file types
+- Upload limits and checks for extension, MIME type and file signature
+- Owner-scoped document retrieval, download, update, delete, OCR and AI access
 
 Future improvements
 
@@ -143,6 +145,8 @@ Current implementation
 - Authorization
 - FluentValidation
 - Global Exception Middleware
+- Startup validation of required JWT, database and AI configuration
+- Safe exception responses and logging
 - Standard HTTP Status Codes
 
 Future improvements
@@ -175,12 +179,21 @@ Future improvements
 
 Never commit secrets to the repository.
 
-Use:
+Use .NET User Secrets for local Development and the deployment platform's
+secret store or environment variables for Production. Do not put credentials in
+`appsettings.Development.json` or other versioned configuration files.
 
-- Environment Variables
-- appsettings.Development.json
-- Secret Manager
-- Azure Key Vault (future)
+The API requires `Jwt:SecretKey` (at least 32 UTF-8 bytes),
+`ConnectionStrings:DefaultConnection`, and `Ai:ApiKey` at startup. For
+Production, the corresponding environment variable names are:
+
+- `Jwt__SecretKey`
+- `ConnectionStrings__DefaultConnection`
+- `Ai__ApiKey`
+
+ASP.NET Core maps double underscores to configuration section separators. Its
+default precedence is preserved: environment variables override JSON files;
+Development User Secrets are loaded above JSON files.
 
 Never store:
 
@@ -247,15 +260,20 @@ Completed
 - ✅ SHA256 File Integrity
 - ✅ FluentValidation
 - ✅ Global Exception Middleware
+- ✅ Request validation in command handlers
+- ✅ Upload content checks and size limits
+- ✅ Owner-scoped document authorization and admin policy
+- ✅ Startup configuration validation and secret handling guidance
+- ✅ Safe exception logging
 
 Planned
 
 - Refresh Tokens
-- Role-Based Authorization
 - Rate Limiting
 - HTTPS Enforcement
 - Security Headers
 - Azure Key Vault
+- Production secret-store integration
 - Audit Logging
 - Password Reset
 - Multi-Factor Authentication
