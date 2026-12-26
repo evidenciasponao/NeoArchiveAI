@@ -4,9 +4,9 @@ namespace NeoArchiveAI.Application.Abstractions.Persistence;
 
 public interface IDocumentRepository
 {
-    Task<Document?> GetByIdAsync(Guid id);
+    Task<Document?> GetByIdAsync(Guid id, Guid userId, bool isAdmin);
 
-    Task<IReadOnlyList<Document>> GetAllAsync();
+    Task<IReadOnlyList<Document>> GetAllAsync(Guid userId, bool isAdmin);
 
     Task AddAsync(Document document);
 

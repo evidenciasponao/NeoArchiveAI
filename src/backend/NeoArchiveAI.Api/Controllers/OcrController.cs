@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using NeoArchiveAI.Api.Security;
+using NeoArchiveAI.Application.Documents;
 using NeoArchiveAI.Application.OCR.Commands.ExtractText;
 
 namespace NeoArchiveAI.Api.Controllers;
@@ -22,8 +24,14 @@ public sealed class OcrController : ControllerBase
         Guid documentId,
         CancellationToken cancellationToken)
     {
+        if (!User.TryGetDocumentActor(out var actor))
+        {
+            return Unauthorized();
+        }
+
         var command = new ExtractTextCommand(
-            documentId);
+            documentId,
+            actor);
 
         var response = await _extractTextHandler.Handle(
             command,

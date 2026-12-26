@@ -1,140 +1,87 @@
-# API Documentation
+# 🌐 API
 
-> **NeoArchiveAI REST API**
->
-> Version: **v1**
->
-> This document describes the REST API exposed by NeoArchiveAI. It is intended for developers who want to integrate, consume, or extend the platform.
+> **NeoArchiveAI REST API Documentation**
 
----
+Version: **v1**
 
-# Table of Contents
-
-* Overview
-* Base URL
-* API Versioning
-* Technology Stack
-* Authentication
-* Authorization
-* Request Format
-* Response Format
-* HTTP Status Codes
-* Error Handling
-* API Conventions
-* Endpoints
-* Pagination
-* Filtering
-* Sorting
-* Validation
-* File Uploads
-* Rate Limiting
-* Swagger / OpenAPI
-* Postman Collection
-* cURL Examples
-* C# Examples
-* JavaScript Examples
-* Best Practices
-* Future Improvements
+This document describes the current REST API exposed by NeoArchiveAI.
 
 ---
 
-# Overview
+# 📋 Table of Contents
+
+- Overview
+- Base URL
+- Technology Stack
+- Authentication
+- Request & Response
+- HTTP Status Codes
+- Endpoints
+- Validation
+- File Upload
+- OCR
+- Postman
+- Best Practices
+- Future Improvements
+
+---
+
+# 📖 Overview
 
 NeoArchiveAI exposes a RESTful API built with ASP.NET Core following Clean Architecture principles.
 
-The API is responsible for:
+Current capabilities include:
 
-* Managing digital documents.
-* Organizing files.
-* Handling metadata.
-* Providing a scalable backend.
-* Serving client applications.
-
-The API is stateless.
-
-Every request must contain all the information required to process it.
+- JWT Authentication
+- Documents CRUD
+- Categories CRUD
+- Users CRUD
+- Document Upload
+- Document Download
+- OCR Extraction
+- AI Document Analysis
 
 ---
 
-# Base URL
+# 🌐 Base URL
 
 Development
 
 ```text
-https://localhost:5001/api
+http://localhost:5263/api
 ```
 
 Production
 
 ```text
-https://your-domain.com/api
-```
-
-Future versions may include:
-
-```text
-/api/v1
-/api/v2
+https://your-domain/api
 ```
 
 ---
 
-# API Versioning
+# ⚙️ Technology Stack
 
-Current Version
+- ASP.NET Core 10
+- Entity Framework Core
+- PostgreSQL
+- JWT Authentication
+- Clean Architecture
+- Repository Pattern
+- Unit Of Work
+- FluentValidation
+- Tesseract OCR
 
-```
-v1
-```
+---
 
-Future versions will follow Microsoft's API Versioning recommendations.
+# 🔐 Authentication
 
-Example
+NeoArchiveAI uses JWT Bearer Authentication.
+
+Login
 
 ```http
-GET /api/v1/documents
+POST /api/Auth/login
 ```
-
----
-
-# Technology Stack
-
-The API is built with:
-
-* ASP.NET Core
-* Entity Framework Core
-* SQL Server
-* Clean Architecture
-* Repository Pattern
-* Dependency Injection
-* Swagger / OpenAPI
-
-Future technologies
-
-* Redis
-* Docker
-* Serilog
-* xUnit
-* FluentValidation
-* JWT Authentication
-* GitHub Actions
-
----
-
-# Authentication
-
-Current Status
-
-Authentication is not required during the initial MVP.
-
-Future Implementation
-
-The API will support:
-
-* JWT Bearer Authentication
-* Refresh Tokens
-* Role-Based Authorization
-* Claims-Based Authorization
 
 Example
 
@@ -142,470 +89,316 @@ Example
 Authorization: Bearer <token>
 ```
 
----
-
-# Authorization
-
-Future roles may include:
-
-| Role          | Permissions   |
-| ------------- | ------------- |
-| Administrator | Full access   |
-| User          | Read / Upload |
-| Auditor       | Read Only     |
+All protected endpoints require a valid JWT.
 
 ---
 
-# Request Format
+# 📦 Request & Response
 
-All requests use JSON.
+The API uses JSON for most requests and responses.
 
-Example
-
-```json
-{
-    "title": "My Document",
-    "description": "Example",
-    "categoryId": 2
-}
-```
-
-Content-Type
-
-```http
-application/json
-```
-
----
-
-# Response Format
-
-Successful responses
-
-```json
-{
-    "success": true,
-    "message": "Operation completed successfully.",
-    "data": {}
-}
-```
-
-Error responses
-
-```json
-{
-    "success": false,
-    "message": "Validation failed.",
-    "errors": []
-}
-```
-
----
-
-# HTTP Status Codes
-
-| Code | Meaning               |
-| ---- | --------------------- |
-| 200  | OK                    |
-| 201  | Created               |
-| 204  | No Content            |
-| 400  | Bad Request           |
-| 401  | Unauthorized          |
-| 403  | Forbidden             |
-| 404  | Not Found             |
-| 409  | Conflict              |
-| 422  | Validation Error      |
-| 500  | Internal Server Error |
-
----
-
-# Error Handling
-
-Example
-
-```json
-{
-    "success": false,
-    "message": "Document not found."
-}
-```
-
-Validation Example
-
-```json
-{
-    "success": false,
-    "errors": [
-        "Title is required.",
-        "CategoryId is invalid."
-    ]
-}
-```
-
----
-
-# API Conventions
-
-HTTP Verbs
-
-| Verb   | Description    |
-| ------ | -------------- |
-| GET    | Read           |
-| POST   | Create         |
-| PUT    | Update         |
-| PATCH  | Partial Update |
-| DELETE | Delete         |
-
-Naming Convention
-
-* camelCase for JSON
-* PascalCase in C#
-* REST resource naming
-* Plural endpoints
-
-Example
-
-```
-/documents
-/categories
-/files
-```
-
----
-
-# Endpoints
-
-## Documents
-
-### Get all documents
-
-```http
-GET /documents
-```
-
-Response
-
-```json
-[
-    {
-        "id":1,
-        "title":"First Document"
-    }
-]
-```
-
----
-
-### Get document by Id
-
-```http
-GET /documents/{id}
-```
-
----
-
-### Create document
-
-```http
-POST /documents
-```
-
-Body
-
-```json
-{
-    "title":"My Document",
-    "description":"Description"
-}
-```
-
----
-
-### Update document
-
-```http
-PUT /documents/{id}
-```
-
----
-
-### Delete document
-
-```http
-DELETE /documents/{id}
-```
-
----
-
-## Categories
-
-Example
-
-```http
-GET /categories
-```
-
----
-
-## Files
-
-Example
-
-```http
-GET /files
-```
-
----
-
-# Pagination
-
-Future implementation
-
-Example
-
-```http
-GET /documents?page=1&pageSize=20
-```
-
-Response
-
-```json
-{
-    "page":1,
-    "pageSize":20,
-    "totalItems":125,
-    "totalPages":7,
-    "items":[]
-}
-```
-
----
-
-# Filtering
-
-Example
-
-```http
-GET /documents?category=Invoices
-```
-
-Multiple filters
-
-```http
-GET /documents?category=Invoices&year=2026
-```
-
----
-
-# Sorting
-
-Ascending
-
-```http
-GET /documents?sort=title
-```
-
-Descending
-
-```http
-GET /documents?sort=-createdAt
-```
-
----
-
-# Validation
-
-Current validation
-
-* Required fields
-* Maximum length
-* Data type validation
-
-Future validation
-
-* FluentValidation
-* Business Rules
-* Domain Validation
-
----
-
-# File Uploads
-
-Future endpoint
-
-```http
-POST /documents/upload
-```
-
-Multipart request
+File uploads use:
 
 ```text
 multipart/form-data
 ```
 
+Example response
+
+```json
+{
+    "id": "...",
+    "title": "My Document"
+}
+```
+
+---
+
+# 📄 HTTP Status Codes
+
+| Code | Meaning |
+|------|---------|
+| 200 | OK |
+| 201 | Created |
+| 204 | No Content |
+| 400 | Bad Request |
+| 401 | Unauthorized |
+| 404 | Not Found |
+| 500 | Internal Server Error |
+
+---
+
+# 🚀 Endpoints
+
+## Authentication
+
+| Method | Endpoint |
+|---------|----------|
+| POST | /api/Auth/login |
+
+---
+
+## Documents
+
+| Method | Endpoint |
+|---------|----------|
+| GET | /api/Documents |
+| GET | /api/Documents/{id} |
+| POST | /api/Documents |
+| PUT | /api/Documents/{id} |
+| DELETE | /api/Documents/{id} |
+| GET | /api/Documents/{id}/download |
+
+---
+
+## Categories
+
+| Method | Endpoint |
+|---------|----------|
+| GET | /api/Categories |
+| GET | /api/Categories/{id} |
+| POST | /api/Categories |
+| PUT | /api/Categories/{id} |
+| DELETE | /api/Categories/{id} |
+
+All Categories endpoints require a Bearer token. Category responses use this shape:
+
+```json
+{
+  "id": "GUID",
+  "name": "Contracts",
+  "description": "Legal documents"
+}
+```
+
+`GET /api/Categories` returns an array of these objects with `200 OK`. `GET /api/Categories/{id}` returns one object with `200 OK`, or `404 Not Found` when the category does not exist.
+
+Create a category with `POST /api/Categories`:
+
+```json
+{
+  "name": "Contracts",
+  "description": "Legal documents"
+}
+```
+
+The endpoint returns the created category with `200 OK`. `PUT /api/Categories/{id}` accepts the same request body and returns the updated category with `200 OK`, or `404 Not Found` when the category does not exist. `DELETE /api/Categories/{id}` returns `200 OK` with `{ "id": "GUID" }`; deletion is soft, so the category is marked deleted and omitted from normal category queries.
+
+The Category entity rejects a blank name. Although FluentValidation validators are registered, the Categories controller delegates directly to the handlers and does not invoke them; their other rules are not guaranteed to run for API requests. The Angular form checks the name and description lengths before submission.
+
+---
+
+## Users
+
+| Method | Endpoint |
+|---------|----------|
+| GET | /api/Users |
+| GET | /api/Users/{id} |
+| POST | /api/Users |
+| PUT | /api/Users/{id} |
+| DELETE | /api/Users/{id} |
+
+---
+
+## OCR
+
+| Method | Endpoint |
+|---------|----------|
+| POST | /api/Ocr/{documentId} |
+
+Extracts text from supported document formats using Tesseract OCR.
+
+This protected endpoint requires a Bearer token. It takes the document GUID in the route and has no request body:
+
+```http
+POST /api/Ocr/{documentId}
+```
+
+Successful response (`200 OK`):
+
+```json
+{
+  "documentId": "GUID",
+  "extractedText": "Text extracted from the document"
+}
+```
+
+The handler stores the extracted text in the document's PostgreSQL `ExtractedText` column before returning it. A missing document returns `404 Not Found`. The document lookup endpoint (`GET /api/Documents/{id}`) does not include `ExtractedText`, so the OCR result cannot currently be retrieved through that endpoint after the extraction response is gone.
+
+The handler accepts files whose extensions are `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, `.tiff`, and `.pdf`. PDF processing is pending validation: the current OCR service copies the input stream into a temporary file named with a `.png` extension and does not convert PDF pages to images. Extension acceptance therefore does not confirm successful OCR for PDFs.
+
+---
+
+## AI Document Analysis
+
+| Method | Endpoint |
+|---------|----------|
+| POST | /api/ai/analyze/{documentId} |
+
+This protected endpoint requires a valid JWT Bearer token. It accepts the document GUID in the route and does not require a request body:
+
+```http
+POST /api/ai/analyze/{documentId}
+Authorization: Bearer <token>
+```
+
+The document must already have non-empty OCR text stored in its `ExtractedText` field. Run `POST /api/Ocr/{documentId}` first when OCR text has not been extracted. The AI handler reads that persisted text and sends it to the configured OpenAI service.
+
+A successful response (`200 OK`) contains the document identifier and the analysis result:
+
+```json
+{
+  "documentId": "GUID",
+  "analysis": {
+    "summary": "string",
+    "keywords": ["string"],
+    "suggestedCategory": "string",
+    "tags": ["string"],
+    "confidence": 0.92
+  }
+}
+```
+
+`confidence` is a JSON number. The example value reflects a manually verified OpenAI response; values depend on the analysis.
+
+Known error cases:
+
+| Status | Condition |
+|--------|-----------|
+| 400 | The document exists but has no extracted OCR text. The response includes validation details. |
+| 401 | The request has no valid JWT Bearer token. |
+| 404 | No active document exists for the supplied identifier. |
+| 500 | The OpenAI request fails, returns no usable content, or returns content that cannot be parsed as the expected JSON. |
+
+Application errors are formatted by the global exception middleware. OpenAI/network and invalid-response errors currently surface as `500 ServerError`; there is no AI-specific error response contract.
+
+The analysis result is returned to the caller but is not persisted in PostgreSQL. Angular displays it in the current Document Details view only; reloading or reopening the view loses the result, and there is no endpoint to retrieve a previous analysis.
+
+---
+
+# ✅ Validation
+
+Current validation includes:
+
+- FluentValidation
+- Domain validation
+- Business rules
+- Global Exception Middleware
+
+---
+
+# 📤 File Upload
+
+Upload documents using:
+
+```http
+POST /api/Documents
+```
+
+Content-Type
+
+```text
+multipart/form-data
+```
+
+Uploaded files are:
+
+- Stored in Local Storage
+- Hashed using SHA256
+- Registered in PostgreSQL
+
+---
+
+# 🔍 OCR
+
+OCR endpoint
+
+```http
+POST /api/Ocr/{documentId}
+```
+
+Workflow
+
+```text
+Document
+
+↓
+
+Storage
+
+↓
+
+Tesseract
+
+↓
+
+ExtractedText
+
+↓
+
+PostgreSQL
+```
+
 Supported formats
 
-* PDF
-* DOCX
-* XLSX
-* PNG
-* JPG
-
-Future
-
-* AI indexing
-* OCR
-* Metadata extraction
+- PNG
+- JPG
+- JPEG
+- BMP
+- TIF
+- TIFF
+- PDF (extension accepted; processing pending validation)
 
 ---
 
-# Rate Limiting
+# 📬 Postman
 
-Future implementation
+NeoArchiveAI is validated using Postman.
 
-Example
-
-```
-100 requests / minute
-```
-
-Responses
-
-```
-429 Too Many Requests
-```
-
----
-
-# Swagger / OpenAPI
-
-Swagger will be available at
+Typical workflow
 
 ```text
-https://localhost:5001/swagger
-```
+Login
 
-Production
+↓
 
-```text
-https://your-domain.com/swagger
-```
+JWT
 
----
+↓
 
-# Postman Collection
+Protected Endpoint
 
-A Postman Collection will be included in future releases.
+↓
 
-Recommended folders
-
-* Documents
-* Categories
-* Files
-
----
-
-# cURL Examples
-
-Get Documents
-
-```bash
-curl https://localhost:5001/api/documents
-```
-
-Create Document
-
-```bash
-curl -X POST \
--H "Content-Type: application/json" \
--d '{"title":"Example"}' \
-https://localhost:5001/api/documents
+PostgreSQL Verification
 ```
 
 ---
 
-# C# Examples
+# 🎯 Best Practices
 
-```csharp
-HttpClient client = new HttpClient();
-
-var response = await client.GetAsync(
-    "https://localhost:5001/api/documents");
-
-string json = await response.Content.ReadAsStringAsync();
-```
+- Keep controllers thin
+- Business logic belongs to Application
+- Validate every request
+- Use asynchronous operations
+- Return appropriate HTTP status codes
+- Follow REST conventions
 
 ---
 
-# JavaScript Examples
+# 🚀 Future Improvements
 
-```javascript
-const response = await fetch("/api/documents");
-
-const data = await response.json();
-```
-
-POST Example
-
-```javascript
-await fetch("/api/documents",{
-    method:"POST",
-    headers:{
-        "Content-Type":"application/json"
-    },
-    body:JSON.stringify({
-        title:"Example"
-    })
-});
-```
+- Intelligent Search
+- Refresh Tokens
+- Role-Based Authorization
+- API Versioning
+- Rate Limiting
+- Health Checks
+- Serilog
+- OpenTelemetry
 
 ---
 
-# Best Practices
+# 📄 Notes
 
-* Always validate input.
-* Use HTTPS.
-* Handle errors properly.
-* Never expose internal exceptions.
-* Keep endpoints RESTful.
-* Return appropriate status codes.
-* Use asynchronous operations.
-* Follow SOLID principles.
-* Keep controllers thin.
-* Place business logic in the Application layer.
-
----
-
-# Future Improvements
-
-The API roadmap includes:
-
-* JWT Authentication
-* Refresh Tokens
-* Role-Based Authorization
-* FluentValidation
-* xUnit Tests
-* Integration Tests
-* Redis Cache
-* Docker Support
-* Background Services
-* Health Checks
-* API Versioning
-* Logging with Serilog
-* OpenTelemetry
-* CI/CD Pipeline
-* Azure Deployment
-* Kubernetes Support
-* AI-powered document indexing
-* OCR integration
-* Semantic Search
-* Full-text search
-* ElasticSearch integration
-
----
-
-# License
-
-This documentation is part of the NeoArchiveAI project and may evolve as new features are introduced.
-
-Contributions and improvements are welcome.
+This document reflects the current API implementation and evolves together with the project.

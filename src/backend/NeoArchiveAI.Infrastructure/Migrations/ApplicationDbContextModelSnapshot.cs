@@ -72,6 +72,9 @@ namespace NeoArchiveAI.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("ExtractedText")
+                        .HasColumnType("text");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -151,6 +154,11 @@ namespace NeoArchiveAI.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -161,6 +169,11 @@ namespace NeoArchiveAI.Infrastructure.Migrations
 
                     b.HasIndex("Email")
                         .IsUnique();
+
+                    b.HasIndex("Role")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Users_OneActiveAdmin")
+                        .HasFilter("\"Role\" = 'ADMIN' AND \"Status\" = 1");
 
                     b.ToTable("Users", (string)null);
                 });

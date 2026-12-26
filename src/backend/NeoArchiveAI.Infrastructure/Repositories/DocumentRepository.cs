@@ -15,18 +15,20 @@ public class DocumentRepository : IDocumentRepository
         _context = context;
     }
 
-    public async Task<Document?> GetByIdAsync(Guid id)
+    public async Task<Document?> GetByIdAsync(Guid id, Guid userId, bool isAdmin)
     {
         return await _context.Documents
             .FirstOrDefaultAsync(x =>
                 x.Id == id &&
-                x.Status != EntityStatus.Deleted);
+                x.Status != EntityStatus.Deleted &&
+                (isAdmin || x.UploadedBy == userId));
     }
 
-    public async Task<IReadOnlyList<Document>> GetAllAsync()
+    public async Task<IReadOnlyList<Document>> GetAllAsync(Guid userId, bool isAdmin)
     {
         return await _context.Documents
-            .Where(x => x.Status != EntityStatus.Deleted)
+            .Where(x => x.Status != EntityStatus.Deleted &&
+                        (isAdmin || x.UploadedBy == userId))
             .AsNoTracking()
             .ToListAsync();
     }

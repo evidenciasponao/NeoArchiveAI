@@ -1,3 +1,5 @@
+using NeoArchiveAI.Application.Documents;
+
 namespace NeoArchiveAI.Application.Documents.Commands.CreateDocument;
 
 public sealed record CreateDocumentCommand(
@@ -7,4 +9,4 @@ public sealed record CreateDocumentCommand(
     string Title,
     string Description,
     Guid CategoryId,
-    Guid UploadedBy);
+    DocumentActor Actor);

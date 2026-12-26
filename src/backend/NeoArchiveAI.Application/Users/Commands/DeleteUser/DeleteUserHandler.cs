@@ -1,5 +1,6 @@
 using NeoArchiveAI.Application.Abstractions.Persistence;
 using NeoArchiveAI.Application.Exceptions;
+using NeoArchiveAI.Domain.Enums;
 
 namespace NeoArchiveAI.Application.Users.Commands.DeleteUser;
 
@@ -20,20 +21,42 @@ public sealed class DeleteUserHandler
         DeleteUserCommand command,
         CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetByIdAsync(command.Id);
+        return await _unitOfWork.ExecuteInSerializableTransactionAsync(
+            async transactionCancellationToken =>
+            {
+                var user = await _userRepository.GetByIdAsync(command.Id);
 
-        if (user is null)
-        {
-            throw new NotFoundException(
-                $"The user with id '{command.Id}' was not found.");
-        }
+                if (user is null)
+                {
+                    throw new NotFoundException(
+                        $"The user with id '{command.Id}' was not found.");
+                }
 
-        user.Delete();
+                if (user.Id == command.ActorId)
+                {
+                    throw new ConflictException(
+                        "You cannot delete your own account.");
+                }
 
-        await _userRepository.UpdateAsync(user);
+                if (user.Role == UserRole.Admin)
+                {
+                    var administratorCount = await _userRepository
+                        .CountActiveAdministratorsAsync(transactionCancellationToken);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+                    if (administratorCount <= 1)
+                    {
+                        throw new ConflictException(
+                            "The last active administrator cannot be deleted.");
+                    }
+                }
 
-        return new DeleteUserResponse();
+                user.Delete();
+
+                await _userRepository.UpdateAsync(user);
+                await _unitOfWork.SaveChangesAsync(transactionCancellationToken);
+
+                return new DeleteUserResponse();
+            },
+            cancellationToken);
     }
 }

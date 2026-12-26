@@ -1,4 +1,7 @@
+using NeoArchiveAI.Application.Documents;
+
 namespace NeoArchiveAI.Application.Documents.Commands.DeleteDocument;
 
 public sealed record DeleteDocumentCommand(
-    Guid Id);
+    Guid Id,
+    DocumentActor Actor);

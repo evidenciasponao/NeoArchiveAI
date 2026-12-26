@@ -16,7 +16,9 @@ public class GetDocumentsHandler
         GetDocumentsQuery query,
         CancellationToken cancellationToken = default)
     {
-        var documents = await _documentRepository.GetAllAsync();
+        var documents = await _documentRepository.GetAllAsync(
+            query.Actor.UserId,
+            query.Actor.IsAdmin);
 
         return documents
             .Select(document => new GetDocumentsResponse(

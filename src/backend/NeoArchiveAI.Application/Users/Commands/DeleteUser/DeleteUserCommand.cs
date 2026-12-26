@@ -1,3 +1,3 @@
 namespace NeoArchiveAI.Application.Users.Commands.DeleteUser;
 
-public sealed record DeleteUserCommand(Guid Id);
+public sealed record DeleteUserCommand(Guid Id, Guid ActorId);
